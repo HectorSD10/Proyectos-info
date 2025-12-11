@@ -1,6 +1,9 @@
 import tkinter as tk
 import time
+from time import strftime
 from datetime import datetime
+#from pygame import mixer # pip  install pygame
+from tkinter import messagebox, Label,Tk,ttk
 # se debe instalar la biblioteca
 # pip install tkcalendar
 import pytz
@@ -12,7 +15,26 @@ locale.setlocale(locale.LC_TIME, 'es_AR.UTF-8')
 def print_date():
     # aca deberiamos tomar la fecha para agregar una alarma ese dia
     print(cal.selection_get())
+    #print(strftime('%Y-%m-%d'))
+    alarma_dia = cal.selection_get()
+    #hora_actual = now.strftime('%H:%M:%S')
+    alarma()
 
+
+def alarma():
+    alarma_hora = combobox_horas.get()
+    alarma_minutos = combobox_minutos.get()
+    alarma_dia = strftime('%Y-%m-%d')
+    hora_actual1 = strftime('%H')
+    hora_actual2 = strftime('%M')
+    hora_actual3 = strftime('%S')
+    if int(hora_actual3)== 0:
+        if int(hora_actual1) == int(alarma_hora):
+            if int(hora_actual2) == int(alarma_minutos):
+                #mixer.music.load("alarma.mp3")
+                #mixer.music.play(loops=1)
+                messagebox.showinfo(message='alarma sonando',title="Alarma")
+    
 ZONAS_HORARIAS = {
     "Argentina (Buenos Aires)": "America/Argentina/Buenos_Aires",
     "España (Madrid)": "Europe/Madrid",
@@ -41,6 +63,7 @@ def actualizar_zona(seleccion):
     actualizar_reloj()
 
 def actualizar_reloj():
+    alarma()
     try:
         # 1. Obtener el objeto de zona horaria de pytz
         tz = pytz.timezone(zona_horaria_seleccionada)
@@ -71,12 +94,13 @@ root = tk.Tk()
 root.title('Reloj simple GRUPO 4')
 # para poner el dia actual
 root.configure(bg="#000000")
+#mixer.init()
 
 # Dividimos la pantalla para mostrar el calendario a un lado.
 frame_izq = tk.Frame(root, bg="#000000")
 frame_der = tk.Frame(root, bg="#000000")
-frame_izq.pack(side=tk.LEFT, padx=80, pady=10)
-frame_der.pack(side=tk.RIGHT, padx=80, pady=10)
+frame_izq.pack(side=tk.LEFT, padx=20, pady=10)
+frame_der.pack(side=tk.RIGHT, padx=20, pady=10)
 
 # Esto se verá en la parte izquierda del reloj. 
 cal = Calendar (frame_izq, selectmode='day', 
@@ -88,7 +112,26 @@ cal = Calendar (frame_izq, selectmode='day',
 cal.pack(pady=1)
 
 #coloca el boton en la ventana
-tk.Button(frame_izq, text='Seleccionar Fecha', command=print_date).pack(pady=10)
+tk.Button(frame_izq, text='Seleccionar Fecha y hora de alarma', command=print_date).pack(pady=1)
+
+lista_horas=[]
+lista_minutos=[]
+for i in range(0,24):
+    lista_horas.append(i)
+for i in range(0,60):
+    lista_minutos.append(i)
+
+texto_tiempo= Label(root,text= 'alarma',bg='black',fg='magenta',font=('Arial',12,'bold'))
+texto_tiempo.pack(side=tk.LEFT,padx=1, pady=1)
+
+combobox_horas = ttk.Combobox(root, values = lista_horas, style= "TCombobox", justify='center', width='5', font='Arial')
+combobox_horas.pack(side=tk.LEFT,padx=10, pady=10)
+combobox_horas.current(0)
+texto_tiempo1= Label(root,text= ':',bg='black',fg='magenta',font=('Arial',12,'bold'))
+texto_tiempo1.pack(side=tk.LEFT,padx=1, pady=1)
+combobox_minutos = ttk.Combobox(root, values = lista_minutos, style= "TCombobox", justify='center', width='5', font='Arial')
+combobox_minutos.pack(side=tk.LEFT,padx=10, pady=10)
+combobox_minutos.current(0)
 
 # Esto va en la parte derecha.
 # 5. Etiqueta para la Fecha
@@ -132,12 +175,12 @@ etiqueta_reloj = tk.Label(frame_der,
                           padx=10, pady=10)
 etiqueta_reloj.pack(padx=10, pady=10)
 
-tk.Label(frame_der, text="Ej: Perú (Lima)", bg="#222831", fg="#EEEEEE").pack()
-entrada_nombre = tk.Entry(frame_der, font=("Helvetica", 14))
+entrada_nombre = tk.Entry(frame_der, font=("Helvetica", 14), fg="gray")
+entrada_nombre.insert(0, "Ej: Perú (Lima)")
 entrada_nombre.pack(pady=5)
 
-tk.Label(frame_der, text="Ej: America/Lima", bg="#222831", fg="#EEEEEE").pack()
-entrada_zona = tk.Entry(frame_der, font=("Helvetica", 14))
+entrada_zona = tk.Entry(frame_der, font=("Helvetica", 14), fg="gray")
+entrada_zona.insert(0, "Ej: America/Lima")
 entrada_zona.pack(pady=5)
 
 # 5. para gregar una nueva zona horaria
@@ -145,25 +188,11 @@ def agregar_zona():
     # Toma los datos que se ingresen y los agrega al diccionario "ZONAS HORARIAS"
     nombre = entrada_nombre.get().strip()
     zona = entrada_zona.get().strip() 
-    if not nombre or not zona:
-        print("Faltan datos.")
-        return
     # Agrega al diccionario y al menú desplegable
     ZONAS_HORARIAS[nombre] = zona
     menu_desplegable['menu'].add_command(label=nombre, 
                                          command=tk._setit(pais_var, nombre, actualizar_reloj))
     print(f"Zona agregada: {nombre} -> {zona}")
-        # Verificar si la zona existe realmente en pytz
-    if zona not in pytz.all_timezones:
-        print(f"❌ '{zona}' no es una zona horaria válida.")
-        return
-    # Agregar al diccionario y al menú
-    ZONAS_HORARIAS[nombre] = zona
-    menu_desplegable['menu'].add_command(label=nombre, command=tk._setit(pais_var, nombre, actualizar_zona))
-    print(f"✅ Zona agregada: {nombre} -> {zona}")
-    # Limpiar los campos
-    entrada_nombre.delete(0, tk.END)
-    entrada_zona.delete(0, tk.END)
 
 # Botón para ejecutar la función anterior
 tk.Button(
@@ -178,21 +207,7 @@ tk.Button(
 # 6. Iniciar el Reloj
 actualizar_reloj()
 
-###
-'''
-#empieza el reloj
-reloj = tk.Label(root, font=('Arial', 60), bg = 'blue', fg = 'white')  
-# deberia estan el parte de funciones arriba de todo antes del programa general
-def hora():
-    tiempo_actual = time.strftime('%H:%M:%S')
-    reloj.config(text = tiempo_actual)
-    reloj.after(1000, hora)
-#coloco el reloj en la parte de abajo
-# expand = True, hace que se estienda por toda la ventana
-reloj.pack(expand = True,side= tk.BOTTOM)
-#llama a la fucion hora
-hora()
-'''
+
 
 # para que la ventana se muestre siempre
 root.mainloop()
